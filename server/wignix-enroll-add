@@ -1,0 +1,35 @@
+#!/bin/sh
+# Forced command of the user "enroll". The client has just proved that it
+# holds the private half of a key; record the public half so that "repo"
+# accepts it. Lines of the key file: <type> <key> <unix time> <address>.
+# Remove a line to revoke that key.
+KEYS=${WIGNIX_KEYS:-/var/lib/wignix/repo_keys}
+MAX_KEYS=200000
+MAX_PER_ADDR=32
+umask 077
+
+[ -r "$SSH_USER_AUTH" ] || { echo "enroll: no key information" >&2; exit 1; }
+set -- $(sed -n 's/^publickey //p' "$SSH_USER_AUTH" | head -n 1)
+type=$1 key=$2
+addr=${SSH_CONNECTION%% *}
+case "$type" in ssh-*|ecdsa-*) ;; *) echo "enroll: no key" >&2; exit 1 ;; esac
+case "$key" in
+''|*[!A-Za-z0-9+/=]*) echo "enroll: no key" >&2; exit 1 ;;
+esac
+
+exec 9>>"$KEYS.lock"
+flock -w 20 9 || { echo "enroll: busy, try again" >&2; exit 1; }
+touch "$KEYS"
+if awk -v t="$type" -v k="$key" '$1 == t && $2 == k { f = 1; exit }
+    END { exit !f }' "$KEYS"; then
+	echo "this key is already enrolled"
+	exit 0
+fi
+if [ "$(wc -l < "$KEYS")" -ge $MAX_KEYS ] ||
+    [ "$(awk -v a="$addr" '$4 == a' "$KEYS" | wc -l)" -ge $MAX_PER_ADDR ]
+then
+	echo "enroll: limit reached, write to git@wignix.net" >&2
+	exit 1
+fi
+printf '%s %s %s %s\n' "$type" "$key" "$(date +%s)" "$addr" >> "$KEYS"
+echo "key enrolled"

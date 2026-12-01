@@ -1,0 +1,28 @@
+#!/bin/sh
+# sshd AuthorizedKeysCommand for the users "repo" and "enroll":
+#   wignix-keys <user> <key type> <base64 key>
+# Prints the authorized_keys line that lets the offered key in, or nothing.
+# enroll accepts every well-formed key; repo accepts the enrolled ones.
+KEYS=${WIGNIX_KEYS:-/var/lib/wignix/repo_keys}
+
+case "$2" in
+ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp256|ecdsa-sha2-nistp384|\
+ecdsa-sha2-nistp521) ;;
+*) exit 0 ;;
+esac
+case "$3" in
+''|*[!A-Za-z0-9+/=]*) exit 0 ;;
+esac
+[ ${#3} -le 1024 ] || exit 0
+
+case "$1" in
+enroll)
+	printf 'restrict %s %s\n' "$2" "$3"
+	;;
+repo)
+	awk -v t="$2" -v k="$3" '$1 == t && $2 == k { f = 1; exit }
+	    END { exit !f }' "$KEYS" 2>/dev/null &&
+	    printf 'restrict %s %s\n' "$2" "$3"
+	;;
+esac
+exit 0
