@@ -1,6 +1,8 @@
 #!/bin/sh
 # Copies index.html to the web server's document root, and optionally the
 # install media to sandy/ and i586/ below it, each with its .sha256.
+# The download link of each medium given is set to that file's name in
+# index.html here first, so the page always names what was uploaded.
 #
 #   ./deploy.sh [-s <sandy .iso>] [-i <i586 .img>]
 #
@@ -23,6 +25,22 @@ shift $((OPTIND - 1))
 for f in "$sandy" "$i586"; do
 	[ -z "$f" ] || [ -f "$f" ] || { echo "$f: no such file" >&2; exit 1; }
 done
+
+# link <file> <directory>: point the page's link for that directory at it.
+link() {
+	[ -n "$1" ] || return 0
+	n=$(basename "$1")
+	case $n in *[!A-Za-z0-9._-]*)
+		echo "$n: use only letters, digits, . _ - in the name" >&2
+		exit 1 ;;
+	esac
+	grep -q "<a href=\"/$2/[^\"]*\">" "$here/index.html" || {
+		echo "index.html has no link under /$2/" >&2; exit 1; }
+	sed -i "s|<a href=\"/$2/[^\"]*\">[^<]*</a>|<a href=\"/$2/$n\">$n</a>|" \
+	    "$here/index.html"
+}
+link "$sandy" sandy
+link "$i586" i586
 
 rsync -a --chmod=F644 "$here/index.html" "$DEST/"
 echo "page: $DEST/index.html"
