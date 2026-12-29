@@ -9,8 +9,10 @@ accounts, none with a password or an interactive shell session:
 | `enroll` | enrol the key it logged in with | any key |
 | `publish` | rsync into `/srv/wignix` | the publisher's key |
 
-`/srv/wignix/sandy` and `/srv/wignix/i586` are the repositories; clients
-read them as `ssh://repo@wignix.net/sandy` and `.../i586`.
+`/srv/wignix/x86_64` and `/srv/wignix/i586` are the repositories; clients
+read them as `ssh://repo@wignix.net/x86_64` and `.../i586`. `/srv/wignix/sandy`,
+the old W520 repository, stays until the machines installed from it have
+moved to x86_64.
 
 ## Setting up
 

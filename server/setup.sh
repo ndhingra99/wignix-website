@@ -36,7 +36,9 @@ mkuser publish /home/publish /bin/sh
 
 # The chroot of repo: sshd wants it and its parents owned by root.
 install -d -o root -g root -m 755 "$ROOT"
-for b in sandy i586; do
+# x86_64: every x86_64 machine; i586: the ThinkPad 770. sandy stays until
+# the machines installed from it have moved to x86_64.
+for b in x86_64 i586 sandy; do
 	install -d -o publish -g publish -m 755 "$ROOT/$b"
 done
 

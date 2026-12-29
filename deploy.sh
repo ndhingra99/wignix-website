@@ -1,21 +1,24 @@
 #!/bin/sh
 # Copies index.html to the web server's document root, and the
-# install media to sandy/, tiger/ and i586/ below it, each with its .sha256.
+# install media to sandy/, ivy/, tiger/ and i586/ below it, each with its
+# .sha256. The three x86_64 discs (W520, Mac Pro 6,1, X1 Nano) come from
+# wignix-mklive's build-iso.sh <machine>, the i586 image from its tree.
 # The download link of each medium given is set to that file's name in
 # index.html here first, so the page always names what was uploaded.
 #
-#   ./deploy.sh -s <sandy .iso> -t <tiger .iso> -i <i586 .img>
+#   ./deploy.sh -s <sandy .iso> -v <ivy .iso> -t <tiger .iso> -i <i586 .img>
 #
 # WIGNIX_WEB names another login or document root.
 set -eu
 DEST=${WIGNIX_WEB:-root@wignix.net:/var/www/html}
 here=$(cd "$(dirname "$0")" && pwd)
-sandy= tiger= i586=
+sandy= ivy= tiger= i586=
 
-usage() { echo "usage: $0 -s <sandy .iso> -t <tiger .iso> -i <i586 .img>" >&2; exit 1; }
-while getopts s:t:i: o; do
+usage() { echo "usage: $0 -s <sandy .iso> -v <ivy .iso> -t <tiger .iso> -i <i586 .img>" >&2; exit 1; }
+while getopts s:v:t:i: o; do
 	case $o in
 	s) sandy=$OPTARG ;;
+	v) ivy=$OPTARG ;;
 	t) tiger=$OPTARG ;;
 	i) i586=$OPTARG ;;
 	*) usage ;;
@@ -23,8 +26,8 @@ while getopts s:t:i: o; do
 done
 shift $((OPTIND - 1))
 [ $# -eq 0 ] || usage
-[ -n "$sandy" ] && [ -n "$tiger" ] && [ -n "$i586" ] || usage
-for f in "$sandy" "$tiger" "$i586"; do
+[ -n "$sandy" ] && [ -n "$ivy" ] && [ -n "$tiger" ] && [ -n "$i586" ] || usage
+for f in "$sandy" "$ivy" "$tiger" "$i586"; do
 	[ -f "$f" ] || { echo "$f: no such file" >&2; exit 1; }
 done
 
@@ -41,6 +44,7 @@ link() {
 	    "$here/index.html"
 }
 link "$sandy" sandy
+link "$ivy" ivy
 link "$tiger" tiger
 link "$i586" i586
 
@@ -59,5 +63,6 @@ media() {
 	echo "$2: $DEST/$2/$(basename "$1")"
 }
 media "$sandy" sandy
+media "$ivy" ivy
 media "$tiger" tiger
 media "$i586" i586
